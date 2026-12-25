@@ -55,3 +55,10 @@ Não é necessário token Roblox, login extra, modelos 3D ou nova variável Clou
 O projeto Pages `anko` está conectado diretamente ao GitHub `SrEditionn/nicks` (branch `main`). Em 14/10/2026, o build automático tinha o diretório de saída vazio: a Cloudflare publicava os arquivos da raiz em vez da pasta `public/`, provocando erros 404 na home e em `/amigos/?user=ID` após implantações do GitHub.
 
 O diretório foi ajustado via API do Pages para `public` (sem alterar KV, senhas ou outras configurações). Uma atualização no GitHub agora dispara publicação automática do conteúdo correto. O workflow manual de Wrangler continua disponível, mas não é necessário para cada mudança. O teste automático consulta os URLs diretos após a implantação na Cloudflare.
+
+
+## Downloader de GIFs do X
+
+A rota `/x/` transforma mídias públicas retornadas pela API Sorsa em GIFs no navegador, sem FFmpeg instalado no servidor. O padrão é 640 px de largura e 15 FPS, com paleta de até 256 cores, duração máxima de 25 s e limite de 20 MB por arquivo. O tamanho é estimado por amostras e conferido antes de baixar. Não há redução automática de qualidade.
+
+Use sua própria chave Sorsa. Para guardá-la entre sessões, faça login no Ankoo com o PIN de administrador, abra `/x/`, informe a chave e clique em **Salvar chave para uso privado**. A chave é criptografada no KV, em uma chave separada da coleção de nicks. Alternativamente, configure o segredo `SORSA_API_KEY` no Cloudflare Pages. Somente a sessão administrativa pode usar uma chave guardada. A chave nunca deve ser colocada no HTML, GitHub ou em um arquivo público. O proxy de mídia aceita somente URLs dos servidores do X com tickets assinados e temporários.

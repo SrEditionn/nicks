@@ -16,7 +16,7 @@ for(let attempt=0;attempt<24;attempt++){
   await pause(5000);
 }
 if(!deployed)throw Error('Cloudflare não confirmou a implantação automática deste commit.');
-const urls=['/','/main.js','/amigos/','/amigos/?user=8550700071','/amigos/app.js','/api/auth'];
+const urls=['/','/main.js','/amigos/','/amigos/?user=8550700071','/amigos/app.js','/api/auth','/x/','/x/app.js','/x/encode.js','/x/gif-worker.js','/api/x'];
 let ok=false;
 for(let attempt=0;attempt<10;attempt++){
   const responses=await Promise.all(urls.map(async path=>{

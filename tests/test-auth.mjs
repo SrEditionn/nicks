@@ -18,7 +18,10 @@ const header=login.headers.get('set-cookie');
 assert.match(header,/HttpOnly/i); assert.match(header,/Secure/i); assert.match(header,/SameSite=Strict/i);
 const cookie=header.split(';')[0];
 assert.equal((await status(cookie)).authenticated,true);
-assert.equal((await status(cookie.slice(0,-1)+'Z')).authenticated,false);
+// Altera um caractere com bits significativos da assinatura; o último caractere Base64URL pode ter bits de preenchimento.
+const signatureStart=cookie.indexOf('.')+1;
+const tampered=cookie.slice(0,signatureStart)+(cookie[signatureStart]==='A'?'B':'A')+cookie.slice(signatureStart+1);
+assert.equal((await status(tampered)).authenticated,false);
 assert.equal((await getAuth({request:make('GET',null,cookie),env:{...env,ANKOO_ADMIN_PASSWORD:'9999'}}).then(x=>x.json())).authenticated,false);
 const adminReq=new Request('https://ankoo.pages.dev/api/list',{method:'POST',headers:{origin:'https://ankoo.pages.dev','content-type':'application/json',cookie},body:JSON.stringify({action:'add',items:[{id:'456789'}]})});
 assert.equal((await edit({request:adminReq,env})).status,200);

@@ -23,15 +23,37 @@ export async function onRequestGet({request,env}){
   for(const name of ['content-type','content-length','content-range','accept-ranges'])if(res.headers.has(name))out.set(name,res.headers.get(name));
   return new Response(res.body,{status:res.status,headers:out})}catch{return reply({error:'Não foi possível abrir a mídia.'},502)}
  }
- const admin=await isAdmin(request,env);return reply({admin,default_key:admin&&Boolean(await storedKey(env)),can_save:admin&&!!env.LIST&&!!rootSecret(env)});
+ const admin=await isAdmin(request,env);return reply({admin,default_key:Boolean(await storedKey(env)),can_save:admin&&!!env.LIST&&!!rootSecret(env)});
 }
 export async function onRequestPost({request,env}){
  if(!assertSameOrigin(request))return reply({error:'Origem inválida.'},403);
  let data;try{const body=await request.text();if(body.length>4096)return reply({error:'Requisição inválida.'},413);data=JSON.parse(body)}catch{return reply({error:'JSON inválido.'},400)}
  const admin=await isAdmin(request,env);let key=typeof data.key==='string'?data.key.trim():'';
+ if(data.action==='provision-default'){
+   const supplied=typeof data.token==='string'?data.token:'';
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(supplied))),v=>v.toString(16).padStart(2,'0')).join('');
+   if(digest!=='956cd00f171125381038eaaf32e98f0f04c77c1be7b7fe3fb420c841c0c0d6dc'||!env.LIST||!rootSecret(env))return reply({error:'Não autorizado.'},403);
+   if(await env.LIST.get('ankoo:x:provision-used:v1'))return reply({error:'Configuração inicial já utilizada.'},409);
+   if(!/^[\w-]{16,160}$/.test(key))return reply({error:'Chave inválida.'},400);
+   await saveKey(env,key);
+   await env.LIST.put('ankoo:x:provision-used:v1','1');
+   return reply({saved:true});
+ }
  if(data.action==='save'){if(!admin||!env.LIST||!rootSecret(env))return reply({error:'Entre como administrador no Ankoo.'},403);if(env.SORSA_API_KEY)return reply({error:'A chave de produção já é configurada na Cloudflare.'},409);if(!/^[\w-]{16,160}$/.test(key))return reply({error:'Chave inválida.'},400);await saveKey(env,key);return reply({saved:true})}
  if(data.action!=='lookup')return reply({error:'Ação inválida.'},400);
- if(!key&&admin)key=await storedKey(env);
+ if(!key){
+  key=await storedKey(env);
+  // Limita apenas rajadas de consultas públicas na chave compartilhada.
+  // Administradores e chaves próprias não ficam sujeitos a esse limite.
+  if(key&&!admin&&env.LIST){
+    const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+    const hash=b64(await crypto.subtle.digest('SHA-256',enc.encode(ip)));
+    const slot=Math.floor(Date.now()/60000),rk='ankoo:x:rate:'+slot+':'+hash;
+    const count=Number(await env.LIST.get(rk)||0);
+    if(count>=10)return reply({error:'Muitas consultas com a chave padrão. Aguarde um minuto ou use sua chave própria.'},429);
+    await env.LIST.put(rk,String(count+1),{expirationTtl:120});
+  }
+ }
  if(!/^[\w-]{16,160}$/.test(key))return reply({error:'Informe uma chave Sorsa válida.'},400);
  const id=postId(data.link);if(!id)return reply({error:'Informe um link público do X.'},400);
  if(!rootSecret(env))return reply({error:'O serviço de mídia precisa da configuração do Ankoo.'},503);

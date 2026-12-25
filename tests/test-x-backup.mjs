@@ -1,0 +1,20 @@
+// Synthetic fixtures only. Local test: node tests/test-x-backup.mjs
+import assert from 'node:assert/strict';
+import {blank,newList,newAccount,applyImport,dedupe,mark,undo,pause,resume,listRows,counts,parseJSON,parseList,profile,validateLegacy,applyLegacy} from '../public/backup/core.js';
+import {parseArchive,zipStore} from '../public/backup/zip.js';
+import {csv,xlsx,txt,report} from '../public/backup/export.js';
+import {validateBackup,fullBackup} from '../public/backup/storage.js';
+const row=(i,name)=>({following:{accountId:String(9000000000000000000n+BigInt(i)),...(name?{username:name}:{})}});
+const fixture=async(items,name)=>new File([zipStore({'data/following.js':'window.YTD.following.part0 = '+JSON.stringify(items.slice(0,500)),'data/relations.json':JSON.stringify({following:[...items.slice(500),items.at(-1)]}),'data/direct-messages.js':'window.YTD.direct_messages.part0 = [{"following":{"accountId":"123","username":"IGNORE"}}]'})],name);
+const v1=await parseArchive(await fixture(Array.from({length:1000},(_,i)=>row(i,'user'+i)),'v1.zip'));
+const v2=await parseArchive(await fixture(Array.from({length:1080},(_,i)=>row(i+5,i===0?'renamed':i===1?null:'user'+(i+5))),'v2.zip'));
+assert.equal(v1.items.length,1000);assert.equal(v1.duplicates,1);assert.equal(v1.sourceFiles.length,2);
+let s=blank(),l=newList('Synthetic');s.lists.push(l);let i1=applyImport(s,l,v1),a=newAccount('dest_test',l.id);s.accounts.push(a);let firstKey=l.current[5];mark(a,firstKey,'followed');
+let i2=applyImport(s,l,v2);assert.equal(i1.added.length,1000);assert.equal(i2.added.length,85);assert.equal(i2.removed.length,5);assert.equal(i2.renamed.length,1);assert.equal(i2.unknown.length,1);assert.equal(s.profiles.length,1085);assert.equal(counts(listRows(s,l,a)).followed,1);
+mark(a,firstKey,'error');undo(a);assert.equal(a.marks[firstKey].status,'followed');pause(a,'limit');assert(a.paused);resume(a);assert(!a.paused);
+assert.equal(profile(parseJSON('{"id":9876543210123456789}')).id,'9876543210123456789');
+assert.equal(parseList('{"format":"anko-report"}','no-ext').special.format,'anko-report');
+let small=dedupe([{handle:'alpha',id:'123'},{handle:'beta'}]),master=newList('Master','master');s.lists.push(master);applyImport(s,master,small,{originalText:'raw',originalBytes:'cmF3'});assert.throws(()=>applyImport(s,master,small));s.legacy=validateLegacy({format:'anko-legacy',username:'legacy_test',total:2,exceptions:[{number:1,handle:'alpha',status:'review'}]});let legacy=applyLegacy(s,master);assert.equal(counts(listRows(s,master,legacy)).followed,1);
+let restored=validateBackup(fullBackup(s));assert.equal(restored.lists.length,2);assert.equal(restored.lists[1].original.bytes,'cmF3');
+let rows=listRows(s,l,a,true);assert.equal(report(l,a,rows).summary.total,1085);assert(txt(rows).includes('@renamed'));assert(csv(rows).includes('ID da conta'));assert((await xlsx(rows).arrayBuffer()).byteLength>1000);
+console.log('X Backup tests passed: ZIP, exact IDs, duplicate, version comparison, unknown handle, progress, immutable master, private legacy, backup restore and exports.');

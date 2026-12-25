@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#101113"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"><title>X Backup — Ankoo</title><link rel="stylesheet" href="./style.css"><script type="module" src="./app.js"></script></head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+<a class="brand" href="/" aria-label="Ankoo — página inicial"><span class="brand-icon">∞</span><span>Ankoo<span class="subbrand"> / X Backup</span></span></a>
+<div class="nav-label">GERENCIADOR</div>
+<nav id="nav" aria-label="Navegação">
+<button class="nav active" data-view="dashboard"><span class="nav-icon">◫</span>Visão geral</button>
+<button class="nav" data-view="profiles"><span class="nav-icon">≡</span>Perfis</button>
+<button class="nav" data-view="tracking"><span class="nav-icon">✓</span>Acompanhamento</button>
+<button class="nav" data-view="imports"><span class="nav-icon">↺</span>Importações</button>
+</nav>
+<div class="sidebar-bottom"><a class="nav" href="/x/"><span class="nav-icon">∞</span>Downloader de GIFs <span class="external">↗</span></a><div class="local-info"><span class="green-dot"></span><span>Dados locais<br><small id="storageStatus">Abrindo banco…</small></span></div></div>
+</aside>
+<main>
+<header class="top"><div><div class="eyebrow">SEU ESPAÇO PRIVADO</div><h1 id="title">Visão geral</h1></div><div class="top-actions"><button id="backupBtn" class="btn">↓ Backup completo</button><button id="importBtn" class="btn primary">＋ Importar arquivo</button></div></header>
+<section class="context"><div class="field"><label for="listSelect">Lista de origem</label><select id="listSelect"></select></div><div class="field"><label for="accountSelect">Conta de destino</label><select id="accountSelect"></select></div><button id="newAccountBtn" class="btn context-add">＋ Conta</button><button id="newListBtn" class="btn context-add">＋ Lista</button></section>
+<div id="content" aria-live="polite"></div>
+<footer><span>Dados armazenados apenas neste navegador.</span><button class="plain" id="privacyBtn">Privacidade e recuperação</button></footer>
+</main></div>
+<input type="file" id="fileInput" accept=".zip,.js,.json,.csv,.txt" hidden>
+<dialog id="modal"><form method="dialog"><div class="modal-top"><h2 id="modalTitle"></h2><button value="cancel" class="icon-button" aria-label="Fechar">×</button></div><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="floating" hidden></div>
+</body></html>

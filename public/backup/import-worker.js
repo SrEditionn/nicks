@@ -1,0 +1,3 @@
+import {parseArchive} from './zip.js';
+import {parseList,dedupe} from './core.js';
+self.onmessage=async({data:{file}})=>{try{if(/\.zip$/i.test(file.name)){const parsed=await parseArchive(file,message=>self.postMessage({progress:message}));self.postMessage({parsed,fileName:file.name})}else{if(file.size>128*1024*1024)throw Error('Arquivo de texto acima de 128 MB.');const sourceText=await file.text(),r=parseList(sourceText,file.name);self.postMessage(r.special?{special:r.special,fileName:file.name}:{parsed:{...dedupe(r.rows),sourceFiles:[file.name]},fileName:file.name,sourceText})}}catch(e){self.postMessage({error:e.message})}}
